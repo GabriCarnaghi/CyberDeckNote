@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#050705"/>
+  <meta name="description" content="CYBERDECK_Notepad — Notas, links, capturas, kanban y pomodoro."/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="CYBERDECK"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="icons/icon-192.png"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <title>CYBERDECK_Notepad</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* MODO OSCURO INTENSO */
+      --bg:       #020402;
+      --surface:  #060906;
+      --panel:    #080c08;
+      --card:     #0b0f0b;
+      --green:    #00ff41;
+      --green-dim:#00cc34;
+      --green-dk: #004010;
+      --green-m:  rgba(0,255,65,0.06);
+      --green-b:  rgba(0,255,65,0.2);
+      --amber:    #ffb300;
+      --cyan:     #00e5ff;
+      --red:      #ff1744;
+      --purple:   #e040fb;
+      --mono:     'Share Tech Mono', monospace;
+      --title:    'Orbitron', monospace;
+      --fs-xs:    12px;
+      --fs-sm:    14px;
+      --fs-md:    15px;
+      --fs-lg:    18px;
+      --fs-xl:    22px;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--green); font-family: var(--mono); overflow: hidden; font-size: var(--fs-md); }
+
+    body::before { content:''; position:fixed; inset:0; z-index:9999; pointer-events:none; background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,0.008) 2px,rgba(0,255,65,0.008) 4px); }
+
+    .app { display:flex; flex-direction:column; height:100vh; }
+
+    /* ══ HEADER ══ */
+    .hdr { display:flex; align-items:center; justify-content:space-between; padding:0 18px; height:48px; flex-shrink:0; border-bottom:1px solid var(--green-b); background:var(--panel); }
+    .hdr-title { font-family:var(--title); font-size:var(--fs-md); font-weight:900; letter-spacing:5px; color:var(--green); text-shadow:0 0 14px rgba(0,255,65,0.7); }
+    .hdr-right { display:flex; align-items:center; gap:20px; font-size:var(--fs-sm); color:var(--green-dim); letter-spacing:2px; }
+    .blink { animation:blink 1s step-end infinite; }
+    @keyframes blink { 50%{opacity:0} }
+
+    /* ══ BODY = SIDENAV + CONTENT ══ */
+    .body { display:flex; flex:1; overflow:hidden; }
+
+    /* ══ SIDENAV (izquierdo con iconos) ══ */
+    .sidenav { width:72px; flex-shrink:0; border-right:1px solid var(--green-b); background:var(--surface); display:flex; flex-direction:column; align-items:center; padding:12px 0; gap:4px; }
+    .nav-btn { width:54px; padding:10px 0; display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid transparent; cursor:pointer; transition:all 0.15s; background:none; outline:none; }
+    .nav-btn:hover { border-color:rgba(0,255,65,0.2); background:var(--green-m); }
+    .nav-btn.active-note { border-color:var(--cyan); background:rgba(0,229,255,0.07); }
+    .nav-btn.active-scan { border-color:var(--amber); background:rgba(255,179,0,0.07); }
+    .nav-btn.active-pomo { border-color:var(--red); background:rgba(255,23,68,0.07); }
+    .nav-icon { width:28px; height:28px; }
+    .nav-lbl { font-family:var(--mono); font-size:10px; letter-spacing:1px; text-transform:uppercase; }
+    .nav-lbl-note { color:var(--cyan); }
+    .nav-lbl-scan { color:var(--amber); }
+    .nav-lbl-pomo { color:var(--red); }
+    .nav-sep { width:38px; height:1px; background:var(--green-b); margin:6px 0; }
+
+    /* ══ MAIN CONTENT ══ */
+    .content { flex:1; display:flex; overflow:hidden; }
+
+    /* ══ SECTION PANELS ══ */
+    .section { display:none; flex:1; flex-direction:column; overflow:hidden; }
+    .section.active { display:flex; }
+
+    /* ══ NOTE SECTION ══ */
+    .note-section { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+    .note-tabs { display:flex; border-bottom:1px solid var(--green-b); background:var(--surface); flex-shrink:0; }
+    .note-tab { padding:10px 18px; font-size:var(--fs-sm); letter-spacing:2px; color:var(--green-dim); cursor:pointer; border:none; background:transparent; font-family:var(--mono); border-right:1px solid var(--green-b); transition:all 0.15s; text-transform:uppercase; outline:none; }
+    .note-tab:hover { background:var(--green-m); color:var(--green); }
+    .note-tab.active { background:var(--green-m); color:var(--cyan); border-bottom:2px solid var(--cyan); }
+
+    .note-main { display:flex; flex:1; overflow:hidden; }
+
+    /* VAULT sidebar */
+    .vault { width:240px; flex-shrink:0; border-right:1px solid var(--green-b); background:var(--surface); display:flex; flex-direction:column; }
+    .vault-hdr { font-size:var(--fs-sm); letter-spacing:2px; color:var(--green-dim); padding:10px 14px; border-bottom:1px solid var(--green-b); text-transform:uppercase; display:flex; justify-content:space-between; }
+    .vault-count { color:var(--cyan); }
+    .vault-search { padding:7px 10px; border-bottom:1px solid var(--green-b); }
+    .vault-search input { width:100%; background:transparent; border:1px solid var(--green-b); outline:none; color:var(--green); font-family:var(--mono); font-size:var(--fs-sm); padding:6px 10px; }
+    .vault-search input::placeholder { color:rgba(0,255,65,0.25); }
+    .elist { flex:1; overflow-y:auto; }
+    .elist::-webkit-scrollbar { width:3px; }
+    .elist::-webkit-scrollbar-thumb { background:var(--green-dk); }
+    .eitem { padding:10px 14px; cursor:pointer; border-bottom:1px solid rgba(0,255,65,0.05); transition:background 0.1s; position:relative; }
+    .eitem:hover { background:var(--green-m); }
+    .eitem.sel { background:rgba(0,229,255,0.06); border-left:2px solid var(--cyan); }
+    .etype { font-size:var(--fs-xs); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+    .etype-note { color:var(--cyan); } .etype-link { color:var(--amber); } .etype-ss { color:var(--purple); }
+    .etitle { font-size:var(--fs-sm); color:var(--green); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .emeta { font-size:var(--fs-xs); color:rgba(0,255,65,0.3); margin-top:3px; }
+    .edel { position:absolute; right:8px; top:50%; transform:translateY(-50%); font-size:var(--fs-sm); color:var(--red); opacity:0; cursor:pointer; border:none; background:none; font-family:var(--mono); }
+    .eitem:hover .edel { opacity:1; }
+    .empty-vault { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:10px; color:rgba(0,255,65,0.15); }
+    .empty-glyph { font-family:var(--title); font-size:34px; font-weight:900; }
+    .empty-sub { font-size:var(--fs-xs); letter-spacing:3px; text-transform:uppercase; }
+
+    /* NOTE EDITOR */
+    .note-editor { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .toolbar { display:flex; gap:5px; padding:9px 14px; border-bottom:1px solid var(--green-b); background:var(--panel); flex-wrap:wrap; flex-shrink:0; }
+    .btn { padding:6px 14px; font-size:var(--fs-sm); letter-spacing:1.5px; border:1px solid var(--green-b); background:transparent; color:var(--green-dim); cursor:pointer; font-family:var(--mono); text-transform:uppercase; transition:all 0.15s; outline:none; }
+    .btn:hover { background:var(--green-m); color:var(--green); border-color:var(--green); }
+    .btn-save { border-color:var(--green); color:var(--green); }
+    .btn-save:hover { background:rgba(0,255,65,0.1); }
+    .btn-amb { border-color:var(--amber); color:var(--amber); }
+    .btn-amb:hover { background:rgba(255,179,0,0.08); }
+    .btn-cyn { border-color:var(--cyan); color:var(--cyan); }
+    .btn-cyn:hover { background:rgba(0,229,255,0.08); }
+    .btn-red { border-color:var(--red); color:var(--red); }
+    .btn-red:hover { background:rgba(255,23,68,0.08); }
+    .meta-row { display:flex; border-bottom:1px solid var(--green-b); flex-shrink:0; }
+    .meta-seg { display:flex; align-items:center; gap:10px; padding:8px 14px; flex:1; border-right:1px solid var(--green-b); }
+    .meta-seg:last-child { border-right:none; flex:0; white-space:nowrap; }
+    .meta-lbl { font-size:var(--fs-xs); color:var(--green-dim); letter-spacing:2px; }
+    .meta-in { flex:1; background:transparent; border:none; outline:none; color:var(--green); font-family:var(--mono); font-size:var(--fs-sm); }
+    .meta-in::placeholder { color:rgba(0,255,65,0.2); }
+
+    /* NOTE sub-panels */
+    .npanel { display:none; flex:1; flex-direction:column; overflow:hidden; }
+    .npanel.active { display:flex; }
+    .ntitle { width:100%; background:transparent; border:none; outline:none; color:var(--green); font-family:var(--title); font-size:var(--fs-xl); font-weight:700; letter-spacing:2px; padding:16px 18px 12px; border-bottom:1px solid rgba(0,255,65,0.07); flex-shrink:0; }
+    .ntitle::placeholder { color:rgba(0,255,65,0.18); }
+    .nbody { flex:1; width:100%; background:transparent; border:none; outline:none; color:var(--green); font-family:var(--mono); font-size:var(--fs-md); line-height:1.85; padding:14px 18px; resize:none; caret-color:var(--green); }
+    .nbody::placeholder { color:rgba(0,255,65,0.13); }
+    .nbody::-webkit-scrollbar { width:3px; }
+    .nbody::-webkit-scrollbar-thumb { background:var(--green-dk); }
+    .lfields { display:flex; flex-direction:column; gap:14px; padding:18px; flex:1; overflow-y:auto; }
+    .flbl { font-size:var(--fs-sm); color:var(--green-dim); letter-spacing:3px; text-transform:uppercase; margin-bottom:4px; }
+    .finput { background:rgba(0,229,255,0.03); border:1px solid rgba(0,229,255,0.18); outline:none; color:var(--cyan); font-family:var(--mono); font-size:var(--fs-md); padding:10px 14px; transition:border-color 0.15s; width:100%; }
+    .finput:focus { border-color:var(--cyan); }
+    .finput::placeholder { color:rgba(0,229,255,0.2); }
+    .finput.gf { background:var(--green-m); border:1px solid var(--green-b); color:var(--green); }
+    .finput.gf:focus { border-color:var(--green); }
+    .finput.gf::placeholder { color:rgba(0,255,65,0.18); }
+    textarea.finput { resize:none; height:100px; }
+    .lprev { margin:0 18px 18px; padding:10px 14px; border:1px solid rgba(0,229,255,0.15); background:rgba(0,229,255,0.02); font-size:var(--fs-sm); color:var(--cyan); display:none; word-break:break-all; }
+    .lprev.vis { display:block; }
+    .ssfields { display:flex; flex-direction:column; gap:14px; padding:18px; flex:1; overflow-y:auto; }
+    .dropzone { border:1px dashed rgba(224,64,251,0.4); padding:26px; text-align:center; color:rgba(224,64,251,0.55); font-size:var(--fs-md); letter-spacing:1px; text-transform:uppercase; line-height:1.8; cursor:pointer; transition:all 0.2s; position:relative; }
+    .dropzone:hover,.dropzone.drag { border-color:var(--purple); color:var(--purple); background:rgba(224,64,251,0.04); }
+    .dropzone input { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+    .ssprv { display:none; border:1px solid rgba(224,64,251,0.3); background:var(--bg); text-align:center; padding:8px; }
+    .ssprv.vis { display:block; }
+    .ssprv img { max-width:100%; max-height:320px; width:auto; height:auto; object-fit:contain; display:block; margin:0 auto; }
+
+    /* ══ SCANBOARD ══ */
+    .scan-section { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .scan-top { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-bottom:1px solid var(--green-b); background:var(--panel); flex-shrink:0; flex-wrap:wrap; gap:8px; }
+    .scan-title { font-family:var(--title); font-size:var(--fs-sm); letter-spacing:4px; color:var(--amber); }
+    .scan-add { display:flex; gap:6px; }
+    .scan-input { background:var(--surface); border:1px solid var(--green-b); outline:none; color:var(--green); font-family:var(--mono); font-size:var(--fs-sm); padding:6px 12px; width:220px; }
+    .scan-input::placeholder { color:rgba(0,255,65,0.2); }
+    .scan-sel { background:var(--surface); border:1px solid var(--green-b); outline:none; color:var(--green); font-family:var(--mono); font-size:var(--fs-sm); padding:6px 8px; cursor:pointer; }
+    .scan-sel option { background:var(--panel); }
+
+    .scan-body { display:flex; flex:1; overflow:hidden; gap:0; }
+    .scan-col { flex:1; display:flex; flex-direction:column; border-right:1px solid var(--green-b); overflow:hidden; }
+    .scan-col:last-child { border-right:none; }
+    .scan-col-hdr { padding:12px 14px 10px; font-size:var(--fs-sm); letter-spacing:3px; text-transform:uppercase; font-weight:bold; border-bottom:1px solid; flex-shrink:0; display:flex; justify-content:space-between; align-items:center; }
+    .col-todo .scan-col-hdr { color:var(--red); border-color:rgba(255,23,68,0.3); background:rgba(255,23,68,0.04); }
+    .col-wip  .scan-col-hdr { color:var(--amber); border-color:rgba(255,179,0,0.3); background:rgba(255,179,0,0.04); }
+    .col-done .scan-col-hdr { color:var(--green); border-color:rgba(0,255,65,0.3); background:rgba(0,255,65,0.04); }
+    .col-badge { font-size:var(--fs-xs); padding:2px 8px; border:1px solid currentColor; opacity:0.7; }
+    .scan-cards { flex:1; overflow-y:auto; padding:10px 10px; display:flex; flex-direction:column; gap:8px; }
+    .scan-cards::-webkit-scrollbar { width:3px; }
+    .scan-cards::-webkit-scrollbar-thumb { background:var(--green-dk); }
+
+    /* CARD estilo bloque de código */
+    .scan-card { background:var(--card); border-left:3px solid; padding:0; position:relative; display:flex; transition:background 0.15s; }
+    .col-todo .scan-card { border-color:var(--red); }
+    .col-wip  .scan-card { border-color:var(--amber); }
+    .col-done .scan-card { border-color:var(--green); opacity:0.75; }
+    .scan-card-ln { width:32px; flex-shrink:0; background:rgba(0,0,0,0.3); font-size:var(--fs-xs); color:rgba(0,255,65,0.3); display:flex; align-items:flex-start; justify-content:flex-end; padding:10px 6px 10px 0; user-select:none; letter-spacing:0; }
+    .scan-card-body { flex:1; padding:10px 12px; }
+    .scan-card-text { font-size:var(--fs-sm); color:var(--green); line-height:1.5; word-break:break-word; }
+    .col-done .scan-card-text { text-decoration:line-through; color:var(--green-dim); }
+    .scan-card-meta { font-size:var(--fs-xs); color:rgba(0,255,65,0.3); margin-top:4px; }
+    .scan-card-actions { display:flex; flex-direction:column; gap:2px; padding:6px 6px; opacity:0; transition:opacity 0.15s; flex-shrink:0; }
+    .scan-card:hover .scan-card-actions { opacity:1; }
+    .sc-act { font-size:11px; background:none; border:none; cursor:pointer; font-family:var(--mono); padding:3px 5px; }
+    .sc-act.fwd { color:var(--green); } .sc-act.bwd { color:var(--amber); } .sc-act.del { color:var(--red); }
+
+    /* ACTIVITY GRAPH */
+    .scan-bottom { border-top:1px solid var(--green-b); padding:12px 18px; background:var(--panel); flex-shrink:0; }
+    .act-title { font-size:var(--fs-xs); color:var(--green-dim); letter-spacing:3px; text-transform:uppercase; margin-bottom:8px; }
+    .act-grid { display:flex; gap:3px; flex-wrap:wrap; }
+    .act-cell { width:12px; height:12px; border:1px solid rgba(0,255,65,0.1); transition:background 0.2s; }
+    .act-0 { background:rgba(0,255,65,0.04); }
+    .act-1 { background:rgba(0,255,65,0.2); }
+    .act-2 { background:rgba(0,255,65,0.45); }
+    .act-3 { background:rgba(0,255,65,0.75); }
+    .act-4 { background:#00ff41; }
+
+    /* ══ POMODORO ══ */
+    .pomo-section { flex:1; display:flex; flex-direction:column; overflow:hidden; background:var(--bg); }
+    .pomo-inner { flex:1; display:flex; flex-direction:column; align-items:center; padding:22px 20px; gap:18px; overflow-y:auto; }
+
+    /* Config row — todo en un renglón */
+    .pomo-cfg { display:flex; align-items:center; gap:10px; padding:12px 20px; border:1px solid var(--green-b); background:var(--panel); flex-wrap:wrap; justify-content:center; width:100%; max-width:580px; }
+    .pcfg-lbl { font-size:var(--fs-sm); color:var(--green-dim); letter-spacing:2px; text-transform:uppercase; white-space:nowrap; }
+    .pcfg-in { background:transparent; border:1px solid var(--green-b); outline:none; color:var(--green); font-family:var(--title); font-size:var(--fs-lg); font-weight:700; width:62px; text-align:center; padding:5px 0; }
+    .pcfg-in:focus { border-color:var(--green); }
+    .pcfg-tag { font-size:var(--fs-xs); color:rgba(0,255,65,0.4); letter-spacing:1px; }
+    .pcfg-sep { color:var(--green-b); font-size:var(--fs-lg); }
+
+    /* Ring */
+    .pomo-ring-wrap { position:relative; width:210px; height:210px; flex-shrink:0; }
+    .pomo-ring-wrap svg { position:absolute; inset:0; }
+    .pomo-disp { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+    .pomo-time { font-family:var(--title); font-size:44px; font-weight:900; letter-spacing:4px; color:var(--green); line-height:1; }
+    .pomo-time.warn { color:var(--amber); }
+    .pomo-time.danger { color:var(--red); animation:flkr 0.5s ease-in-out infinite; }
+    @keyframes flkr { 0%,100%{opacity:1} 50%{opacity:0.55} }
+    .pomo-phase { font-size:var(--fs-sm); color:var(--green-dim); letter-spacing:3px; text-transform:uppercase; }
+
+    /* Controls */
+    .pomo-ctrl { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+    .pbtn { padding:10px 22px; font-size:var(--fs-md); letter-spacing:2px; border:1px solid var(--red); background:transparent; color:var(--red); cursor:pointer; font-family:var(--mono); text-transform:uppercase; transition:all 0.15s; outline:none; }
+    .pbtn:hover { background:rgba(255,23,68,0.08); }
+    .pbtn.go { border-color:var(--green); color:var(--green); }
+    .pbtn.go:hover { background:rgba(0,255,65,0.1); }
+    .pbtn.pa { border-color:var(--amber); color:var(--amber); }
+    .pbtn.pa:hover { background:rgba(255,179,0,0.08); }
+    .pbtn.sk { border-color:var(--cyan); color:var(--cyan); }
+    .pbtn.sk:hover { background:rgba(0,229,255,0.08); }
+
+    /* Stats */
+    .pomo-stats { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+    .pstat { padding:8px 18px; border:1px solid var(--green-b); font-size:var(--fs-sm); color:var(--green-dim); text-align:center; }
+    .pstat span { display:block; font-size:var(--fs-xl); color:var(--green); font-family:var(--title); font-weight:700; margin-top:2px; }
+
+    /* Log */
+    .pomo-log { width:100%; max-width:580px; }
+    .plog-hdr { display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid var(--green-b); margin-bottom:8px; }
+    .plog-title { font-size:var(--fs-xs); color:var(--green-dim); letter-spacing:3px; text-transform:uppercase; }
+    .plog-clear { font-size:var(--fs-xs); letter-spacing:1px; padding:3px 10px; border:1px solid rgba(255,23,68,0.3); background:none; color:var(--red); cursor:pointer; font-family:var(--mono); text-transform:uppercase; transition:all 0.15s; }
+    .plog-clear:hover { background:rgba(255,23,68,0.08); border-color:var(--red); }
+    .plog-item { font-size:var(--fs-sm); padding:5px 0; border-bottom:1px solid rgba(0,255,65,0.04); display:flex; justify-content:space-between; gap:12px; }
+
+    /* ══ STATUS BAR ══ */
+    .statusbar { display:flex; justify-content:space-between; align-items:center; padding:5px 16px; border-top:1px solid var(--green-b); background:var(--panel); font-size:var(--fs-sm); color:var(--green-dim); letter-spacing:1.5px; flex-shrink:0; }
+    .pulse { animation:pls 2.5s ease-in-out infinite; }
+    @keyframes pls { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ══ TOAST ══ */
+    .toast { position:fixed; bottom:42px; right:18px; z-index:9900; background:var(--green-dk); border:1px solid var(--green); color:var(--green); font-size:var(--fs-sm); letter-spacing:2px; padding:8px 18px; text-transform:uppercase; opacity:0; transform:translateY(6px); transition:opacity 0.2s,transform 0.2s; pointer-events:none; }
+    .toast.show { opacity:1; transform:translateY(0); }
+
+    /* ══ INSTALL BANNER ══ */
+    .install-banner { display:none; align-items:center; justify-content:space-between; padding:9px 18px; background:rgba(0,229,255,0.05); border-bottom:1px solid rgba(0,229,255,0.2); font-size:var(--fs-sm); color:var(--cyan); letter-spacing:1px; flex-shrink:0; }
+    .install-banner.vis { display:flex; }
+    .install-btn { background:transparent; border:1px solid var(--cyan); color:var(--cyan); font-family:var(--mono); font-size:var(--fs-sm); letter-spacing:2px; padding:5px 14px; cursor:pointer; text-transform:uppercase; outline:none; }
+    .install-btn:hover { background:rgba(0,229,255,0.1); }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <div class="install-banner" id="install-banner">
+    <span>▶ INSTALAR CYBERDECK_Notepad COMO APP</span>
+    <button class="install-btn" id="install-btn">⬛ INSTALAR</button>
+  </div>
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-title">▶ CYBERDECK_Notepad</div>
+    <div class="hdr-right">
+      <span id="clk">00:00:00</span>
+      <span><span class="blink">█</span> ONLINE &nbsp;|&nbsp; <span id="ec">0</span> ENTRIES</span>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- SIDENAV -->
+    <nav class="sidenav">
+
+      <!-- NOTE icon: terminal celeste -->
+      <button class="nav-btn active-note" id="nav-note" onclick="setSection('note')">
+        <svg class="nav-icon" viewBox="0 0 28 28" fill="none">
+          <rect x="2" y="4" width="24" height="20" rx="2" stroke="#00e5ff" stroke-width="1.8" fill="none"/>
+          <rect x="2" y="4" width="24" height="7" rx="2" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="1.8"/>
+          <circle cx="6" cy="7.5" r="1.2" fill="#ff1744" opacity="0.8"/>
+          <circle cx="10" cy="7.5" r="1.2" fill="#ffb300" opacity="0.8"/>
+          <circle cx="14" cy="7.5" r="1.2" fill="#00ff41" opacity="0.8"/>
+          <text x="4" y="19" font-family="monospace" font-size="6" fill="#00e5ff" opacity="0.9">▶ _</text>
+          <rect x="10" y="16" width="5" height="5" rx="0.5" fill="#00e5ff" opacity="0.7"/>
+        </svg>
+        <span class="nav-lbl nav-lbl-note">NOTE</span>
+      </button>
+
+      <div class="nav-sep"></div>
+
+      <!-- SCAN icon: código ámbar -->
+      <button class="nav-btn" id="nav-scan" onclick="setSection('scan')">
+        <svg class="nav-icon" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="2" width="16" height="22" rx="2" stroke="#ffb300" stroke-width="1.8" fill="none"/>
+          <rect x="4" y="2" width="6" height="22" rx="2" fill="rgba(255,179,0,0.08)"/>
+          <line x1="10" y1="2" x2="10" y2="24" stroke="rgba(255,179,0,0.3)" stroke-width="1"/>
+          <text x="5" y="10" font-family="monospace" font-size="4.5" fill="rgba(255,179,0,0.5)">01</text>
+          <text x="5" y="15" font-family="monospace" font-size="4.5" fill="rgba(255,179,0,0.5)">02</text>
+          <text x="5" y="20" font-family="monospace" font-size="4.5" fill="rgba(255,179,0,0.5)">03</text>
+          <rect x="12" y="7" width="7" height="2.5" rx="0.5" fill="#ffb300" opacity="0.9"/>
+          <rect x="12" y="12" width="5" height="2.5" rx="0.5" fill="#ffb300" opacity="0.6"/>
+          <rect x="12" y="17" width="8" height="2.5" rx="0.5" fill="#ffb300" opacity="0.8"/>
+          <text x="21" y="14" font-family="monospace" font-size="10" fill="rgba(255,179,0,0.12)" font-weight="bold">{</text>
+        </svg>
+        <span class="nav-lbl nav-lbl-scan">SCAN</span>
+      </button>
+
+      <div class="nav-sep"></div>
+
+      <!-- POMO icon: reloj de arena rojo -->
+      <button class="nav-btn" id="nav-pomo" onclick="setSection('pomo')">
+        <svg class="nav-icon" viewBox="0 0 28 28" fill="none">
+          <rect x="8" y="1" width="12" height="4" rx="1.5" fill="none" stroke="#ff1744" stroke-width="1.8"/>
+          <rect x="8" y="23" width="12" height="4" rx="1.5" fill="none" stroke="#ff1744" stroke-width="1.8"/>
+          <path d="M9 5 L9 11 Q9 14 14 14 Q19 14 19 11 L19 5 Z" fill="rgba(255,23,68,0.12)" stroke="#ff1744" stroke-width="1.5"/>
+          <path d="M9 23 L9 17 Q9 14 14 14 Q19 14 19 17 L19 23 Z" fill="rgba(255,23,68,0.3)" stroke="#ff1744" stroke-width="1.5"/>
+          <circle cx="14" cy="14" r="1.2" fill="#ff1744" opacity="0.9"/>
+          <line x1="9" y1="14" x2="19" y2="14" stroke="rgba(255,23,68,0.2)" stroke-width="1"/>
+        </svg>
+        <span class="nav-lbl nav-lbl-pomo">POMO</span>
+      </button>
+
+    </nav>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ══ NOTE SECTION ══ -->
+      <div class="section active" id="section-note">
+        <div class="note-section">
+          <div class="note-tabs">
+            <button class="note-tab active" data-np="text" onclick="setNotePanel('text',this)">[ NOTE ]</button>
+            <button class="note-tab" data-np="link" onclick="setNotePanel('link',this)">[ LINK ]</button>
+            <button class="note-tab" data-np="ss" onclick="setNotePanel('ss',this)">[ CAPTURE ]</button>
+          </div>
+          <div class="note-main">
+            <div class="vault">
+              <div class="vault-hdr"><span>// VAULT</span><span class="vault-count" id="vc">0</span></div>
+              <div class="vault-search"><input placeholder="> buscar..." oninput="flt(this.value)"/></div>
+              <div class="elist" id="elist">
+                <div class="empty-vault"><div class="empty-glyph">∅</div><div class="empty-sub">VAULT EMPTY</div></div>
+              </div>
+            </div>
+            <div class="note-editor">
+              <div class="toolbar">
+                <button class="btn" onclick="nw()">+ NEW</button>
+                <button class="btn btn-save" onclick="sv()">⬛ SAVE</button>
+                <button class="btn btn-amb" onclick="cl()">⚡ CLEAR</button>
+                <button class="btn btn-cyn" onclick="exAll()">↯ EXPORT</button>
+                <button class="btn btn-red" onclick="dlSel()">✕ DELETE</button>
+              </div>
+              <div class="meta-row">
+                <div class="meta-seg"><span class="meta-lbl">TAGS:</span><input class="meta-in" id="tf" placeholder="#research #tools"/></div>
+                <div class="meta-seg"><span class="meta-lbl">ID:</span><span id="cid" style="font-size:12px;color:rgba(0,255,65,0.3);font-family:var(--mono);">---</span></div>
+              </div>
+
+              <!-- TEXT NOTE -->
+              <div class="npanel active" id="np-text">
+                <input class="ntitle" id="ntitle" placeholder="// TÍTULO DEL REGISTRO..."/>
+                <textarea class="nbody" id="nbody" placeholder="> Escribe aquí tu nota...&#10;> Todo se guarda localmente en tu dispositivo.&#10;&#10;> Tip: Ctrl+S para guardar rápido."></textarea>
+              </div>
+
+              <!-- LINK -->
+              <div class="npanel" id="np-link">
+                <div class="lfields">
+                  <div><div class="flbl">URL TARGET</div><input class="finput" id="lurl" placeholder="https://" oninput="updLprev()"/></div>
+                  <div><div class="flbl">TÍTULO</div><input class="finput gf" id="ltitle" placeholder="Nombre del recurso..."/></div>
+                  <div><div class="flbl">DESCRIPCIÓN</div><textarea class="finput gf" id="ldesc" placeholder="> Por qué guardaste este link..."></textarea></div>
+                </div>
+                <div class="lprev" id="lprev"></div>
+              </div>
+
+              <!-- SCREENSHOT -->
+              <div class="npanel" id="np-ss">
+                <div class="ssfields">
+                  <div class="dropzone" id="dropzone">
+                    <input type="file" accept="image/*" id="ssfile" onchange="lss(this)"/>
+                    ▣ DROP SCREENSHOT AQUÍ<br/><span style="font-size:13px;opacity:0.5;">O CLICK PARA SELECCIONAR — PNG / JPG / WEBP</span>
+                  </div>
+                  <div class="ssprv" id="ssprv"><img id="ssimg" src="" alt="screenshot"/></div>
+                  <div><div class="flbl" style="color:rgba(224,64,251,0.7);">ETIQUETA</div><input class="finput" style="border-color:rgba(224,64,251,0.25);color:var(--purple);" id="sslbl" placeholder="// nombre del capture..."/></div>
+                  <div><div class="flbl">NOTAS</div><textarea class="finput gf" id="ssnotes" placeholder="> Contexto de la captura..."></textarea></div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SCAN SECTION ══ -->
+      <div class="section" id="section-scan">
+        <div class="scan-section">
+          <div class="scan-top">
+            <div class="scan-title">// SCANBOARD</div>
+            <div class="scan-add">
+              <input class="scan-input" id="scan-in" placeholder="> nueva tarea..." onkeydown="if(event.key==='Enter')addCard()"/>
+              <select class="scan-sel" id="scan-col">
+                <option value="todo">TO DO</option>
+                <option value="wip">IN PROGRESS</option>
+                <option value="done">DONE</option>
+              </select>
+              <button class="btn btn-amb" onclick="addCard()">+ ADD</button>
+              <button class="btn btn-cyn" onclick="exScan()">↯ EXPORT</button>
+            </div>
+          </div>
+          <div class="scan-body">
+            <div class="scan-col col-todo">
+              <div class="scan-col-hdr"><span>⬛ TO DO</span><span class="col-badge" id="badge-todo">0</span></div>
+              <div class="scan-cards" id="col-todo"></div>
+            </div>
+            <div class="scan-col col-wip">
+              <div class="scan-col-hdr"><span>▶ IN PROGRESS</span><span class="col-badge" id="badge-wip">0</span></div>
+              <div class="scan-cards" id="col-wip"></div>
+            </div>
+            <div class="scan-col col-done">
+              <div class="scan-col-hdr"><span>✓ DONE</span><span class="col-badge" id="badge-done">0</span></div>
+              <div class="scan-cards" id="col-done"></div>
+            </div>
+          </div>
+          <div class="scan-bottom">
+            <div class="act-title">// ACTIVITY — últimos 28 días</div>
+            <div class="act-grid" id="act-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ POMO SECTION ══ -->
+      <div class="section" id="section-pomo">
+        <div class="pomo-section">
+          <div class="pomo-inner">
+
+            <div class="pomo-cfg">
+              <span class="pcfg-lbl">TRABAJO</span>
+              <input class="pcfg-in" id="cfg-w" type="number" min="1" max="120" value="25" onchange="upcfg()"/>
+              <span class="pcfg-tag">min</span>
+              <span class="pcfg-sep">|</span>
+              <span class="pcfg-lbl">DESCANSO</span>
+              <input class="pcfg-in" id="cfg-b" type="number" min="1" max="60" value="5" onchange="upcfg()"/>
+              <span class="pcfg-tag">min</span>
+              <span class="pcfg-sep">|</span>
+              <span class="pcfg-lbl">LARGO</span>
+              <input class="pcfg-in" id="cfg-l" type="number" min="1" max="120" value="15" onchange="upcfg()"/>
+              <span class="pcfg-tag">min</span>
+            </div>
+
+            <div class="pomo-ring-wrap">
+              <svg width="210" height="210" viewBox="0 0 210 210">
+                <circle cx="105" cy="105" r="90" fill="none" stroke="rgba(255,23,68,0.1)" stroke-width="10"/>
+                <circle id="pring" cx="105" cy="105" r="90" fill="none" stroke="#ff1744" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="565" stroke-dashoffset="0" transform="rotate(-90 105 105)"
+                  style="transition:stroke-dashoffset 1s linear,stroke 0.5s;"/>
+              </svg>
+              <div class="pomo-disp">
+                <div class="pomo-time" id="pdisp">25:00</div>
+                <div class="pomo-phase" id="pphase">// listo</div>
+              </div>
+            </div>
+
+            <div class="pomo-ctrl">
+              <button class="pbtn go" id="psbtn" onclick="psp()">▶ INICIAR</button>
+              <button class="pbtn" onclick="prs()">↺ RESET</button>
+              <button class="pbtn sk" onclick="psk()">⏭ SKIP</button>
+            </div>
+
+            <div class="pomo-stats">
+              <div class="pstat">SESIONES<span id="pses">0</span></div>
+              <div class="pstat">FOCUS<span id="pfoc">0 min</span></div>
+              <div class="pstat">COMPLETOS<span id="pcomp">0</span></div>
+            </div>
+
+            <div class="pomo-log">
+              <div class="plog-hdr">
+                <span class="plog-title">// HISTORIAL DE SESIONES</span>
+                <button class="plog-clear" onclick="clearLog()">✕ BORRAR HISTORIAL</button>
+              </div>
+              <div id="plog-list" style="font-size:14px;color:rgba(0,255,65,0.4);">Sin sesiones aún.</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="pulse">● LIVE</span>
+    <span id="smsg">SISTEMA LISTO — CYBERDECK_Notepad</span>
+    <span id="sinfo">LOCAL: 0KB</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────
+let entries=[],noteMode='text',selId=null,ssData=null,sq='';
+let cards={todo:[],wip:[],done:[]};
+let activity={};
+let pcfg={w:25,b:5,l:15};
+let ps={run:false,phase:'work',rem:25*60,ses:0,foc:0,comp:0,iv:null};
+let pomoLog=[];
+const CIRC=2*Math.PI*90;
+const KE='cyberdeck_entries',KC='cyberdeck_cards',KA='cyberdeck_activity',KP='cyberdeck_pomo';
+
+// ── STORAGE ──────────────────────────────────────────────────────
+function loadAll(){
+  try{const r=localStorage.getItem(KE);if(r)entries=JSON.parse(r);}catch(e){}
+  try{const r=localStorage.getItem(KC);if(r)cards=JSON.parse(r);}catch(e){}
+  try{const r=localStorage.getItem(KA);if(r)activity=JSON.parse(r);}catch(e){}
+  try{const r=localStorage.getItem(KP);if(r){const d=JSON.parse(r);pomoLog=d.log||[];ps.ses=d.ses||0;ps.foc=d.foc||0;ps.comp=d.comp||0;}}catch(e){}
+  rl();renderScan();renderActGrid();renderPomoStats();renderPomoLog();uinfo();
+}
+function saveE(){try{localStorage.setItem(KE,JSON.stringify(entries));}catch(e){toast('! STORAGE LLENO');}uinfo();}
+function saveC(){try{localStorage.setItem(KC,JSON.stringify(cards));}catch(e){}renderActGrid();uinfo();}
+function saveP(){try{localStorage.setItem(KP,JSON.stringify({log:pomoLog,ses:ps.ses,foc:ps.foc,comp:ps.comp}));}catch(e){}}
+function uinfo(){try{const u=(new Blob([localStorage.getItem(KE)||'']).size+new Blob([localStorage.getItem(KC)||'']).size);document.getElementById('sinfo').textContent='LOCAL: '+(u/1024).toFixed(1)+'KB';}catch(e){}}
+
+// ── UTILS ────────────────────────────────────────────────────────
+function ts(){return new Date().toISOString().slice(0,16).replace('T',' ');}
+function today(){return new Date().toISOString().slice(0,10);}
+function uid(){return Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,5).toUpperCase();}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300);}
+function st(m){document.getElementById('smsg').textContent=m;}
+
+// ── CLOCK ────────────────────────────────────────────────────────
+function clk(){const d=new Date(),off=-d.getTimezoneOffset()/60;document.getElementById('clk').textContent=d.toTimeString().slice(0,8)+' UTC'+(off>=0?'+':'')+off;}
+setInterval(clk,1000);clk();
+
+// ── SECTION NAV ──────────────────────────────────────────────────
+function setSection(s){
+  ['note','scan','pomo'].forEach(x=>{
+    document.getElementById('section-'+x).classList.toggle('active',x===s);
+    const nb=document.getElementById('nav-'+x);
+    nb.className='nav-btn'+(x===s?' active-'+x:'');
+  });
+  const msgs={note:'MODO NOTE — VAULT ACTIVO',scan:'MODO SCANBOARD — GESTIÓN DE TAREAS',pomo:'MODO POMODORO — FOCUS TIMER'};
+  st(msgs[s]);
+}
+
+// ── NOTE PANELS ──────────────────────────────────────────────────
+function setNotePanel(p,btn){
+  noteMode=p;
+  document.querySelectorAll('.note-tab').forEach(t=>t.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  ['text','link','ss'].forEach(x=>document.getElementById('np-'+x).classList.toggle('active',x===p));
+  if(p!=='text'&&p!=='link'&&p!=='ss') return;
+}
+
+// ── NOTE CRUD ────────────────────────────────────────────────────
+function nw(){selId=null;cl();st('NUEVO REGISTRO — ESCRIBE Y GUARDA');}
+function cl(){
+  selId=null;ssData=null;
+  document.getElementById('cid').textContent='---';
+  ['ntitle','nbody','lurl','ltitle','ldesc','sslbl','ssnotes','tf'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('ssprv').classList.remove('vis');
+  document.getElementById('ssimg').src='';
+  document.getElementById('lprev').classList.remove('vis');
+  document.querySelectorAll('.eitem').forEach(i=>i.classList.remove('sel'));
+}
+function sv(){
+  const tags=document.getElementById('tf').value.trim();
+  const id=selId||uid();
+  let e={id,type:noteMode,tags,date:ts()};
+  if(noteMode==='text'){
+    const ti=document.getElementById('ntitle').value.trim(),b=document.getElementById('nbody').value.trim();
+    if(!ti&&!b){toast('! NOTA VACÍA');return;}
+    e.title=ti||'// sin título';e.body=b;
+  } else if(noteMode==='link'){
+    const u=document.getElementById('lurl').value.trim();
+    if(!u){toast('! URL REQUERIDA');return;}
+    e.title=document.getElementById('ltitle').value.trim()||u;
+    e.url=u;e.desc=document.getElementById('ldesc').value.trim();
+  } else if(noteMode==='ss'){
+    if(!ssData){toast('! SUBE UNA IMAGEN PRIMERO');return;}
+    e.title=document.getElementById('sslbl').value.trim()||'capture_'+Date.now();
+    e.notes=document.getElementById('ssnotes').value.trim();e.img=ssData;
+  }
+  const idx=entries.findIndex(x=>x.id===id);
+  if(idx>-1)entries[idx]=e;else entries.unshift(e);
+  selId=id;document.getElementById('cid').textContent=id;
+  saveE();rl();toast('>> GUARDADO EN VAULT');st('ENTRADA GUARDADA — '+e.date);
+}
+function le(id){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  selId=id;ssData=null;noteMode=e.type;
+  document.querySelectorAll('.note-tab').forEach(t=>t.classList.toggle('active',t.dataset.np===e.type));
+  ['text','link','ss'].forEach(x=>document.getElementById('np-'+x).classList.toggle('active',x===e.type));
+  document.getElementById('tf').value=e.tags||'';
+  document.getElementById('cid').textContent=e.id;
+  if(e.type==='text'){document.getElementById('ntitle').value=e.title||'';document.getElementById('nbody').value=e.body||'';}
+  else if(e.type==='link'){document.getElementById('lurl').value=e.url||'';document.getElementById('ltitle').value=e.title||'';document.getElementById('ldesc').value=e.desc||'';updLprev();}
+  else if(e.type==='ss'){document.getElementById('sslbl').value=e.title||'';document.getElementById('ssnotes').value=e.notes||'';if(e.img){ssData=e.img;document.getElementById('ssimg').src=e.img;document.getElementById('ssprv').classList.add('vis');}}
+  document.querySelectorAll('.eitem').forEach(i=>i.classList.toggle('sel',i.dataset.id===id));
+  st('CARGADO: '+(e.title||e.url||e.id));
+}
+function de(id,ev){if(ev)ev.stopPropagation();entries=entries.filter(e=>e.id!==id);if(selId===id)cl();saveE();rl();toast('>> ELIMINADA');}
+function dlSel(){if(!selId){toast('! SELECCIONA UNA ENTRADA');return;}de(selId,null);}
+function flt(q){sq=q.toLowerCase();rl();}
+function rl(){
+  const list=document.getElementById('elist'),cnt=entries.length;
+  document.getElementById('ec').textContent=cnt;
+  document.getElementById('vc').textContent=cnt;
+  const f=sq?entries.filter(e=>(e.title||'').toLowerCase().includes(sq)||(e.tags||'').toLowerCase().includes(sq)||(e.url||'').toLowerCase().includes(sq)):entries;
+  if(!f.length){list.innerHTML=`<div class="empty-vault"><div class="empty-glyph">∅</div><div class="empty-sub">${sq?'NO RESULTS':'VAULT EMPTY'}</div></div>`;return;}
+  const ti={text:'◆ NOTE',link:'⬡ LINK',ss:'▣ CAPTURE'};
+  const tc={text:'etype-note',link:'etype-link',ss:'etype-ss'};
+  list.innerHTML=f.map(e=>`<div class="eitem${selId===e.id?' sel':''}" data-id="${e.id}" onclick="le('${e.id}')"><div class="etype ${tc[e.type]}">${ti[e.type]||'◆'}</div><div class="etitle">${esc(e.title||e.url||'---')}</div><div class="emeta">${e.date}</div><button class="edel" onclick="de('${e.id}',event)">✕</button></div>`).join('');
+}
+function exAll(){if(!entries.length){toast('! VAULT VACÍO');return;}const d=JSON.stringify({app:'CYBERDECK_Notepad',exported:ts(),entries},null,2);const b=new Blob([d],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cyberdeck_vault_'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('>> VAULT EXPORTADO — '+entries.length+' ENTRIES');}
+function updLprev(){const u=document.getElementById('lurl').value.trim(),p=document.getElementById('lprev');if(u.startsWith('http')){p.textContent='>> '+u;p.classList.add('vis');}else p.classList.remove('vis');}
+function lss(input){const file=input.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{ssData=ev.target.result;document.getElementById('ssimg').src=ssData;document.getElementById('ssprv').classList.add('vis');if(!document.getElementById('sslbl').value)document.getElementById('sslbl').value=file.name.replace(/\.[^.]+$/,'');st('IMAGEN CARGADA — '+file.name);};r.readAsDataURL(file);}
+const dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');const file=e.dataTransfer.files[0];if(file&&file.type.startsWith('image/')){const inp=document.getElementById('ssfile');const dt=new DataTransfer();dt.items.add(file);inp.files=dt.files;lss(inp);}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();sv();}});
+
+// ── SCANBOARD ────────────────────────────────────────────────────
+function addCard(){
+  const txt=document.getElementById('scan-in').value.trim();
+  if(!txt){toast('! ESCRIBE UNA TAREA');return;}
+  const col=document.getElementById('scan-col').value;
+  const card={id:uid(),text:txt,date:today(),created:ts()};
+  cards[col].push(card);
+  document.getElementById('scan-in').value='';
+  logActivity();saveC();renderScan();toast('>> TAREA AGREGADA');
+}
+function moveCard(id,from,dir){
+  const cols=['todo','wip','done'];
+  const fi=cols.indexOf(from),ti=fi+dir;
+  if(ti<0||ti>2)return;
+  const ci=cards[from].findIndex(c=>c.id===id);
+  if(ci===-1)return;
+  const [card]=cards[from].splice(ci,1);
+  cards[cols[ti]].push(card);
+  if(cols[ti]==='done')logActivity();
+  saveC();renderScan();toast('>> MOVIDA A '+cols[ti].toUpperCase());
+}
+function delCard(id,col){
+  cards[col]=cards[col].filter(c=>c.id!==id);
+  saveC();renderScan();toast('>> TAREA ELIMINADA');
+}
+function renderScan(){
+  const cols=['todo','wip','done'];
+  cols.forEach(col=>{
+    const el=document.getElementById('col-'+col);
+    const bd=document.getElementById('badge-'+col);
+    bd.textContent=cards[col].length;
+    if(!cards[col].length){el.innerHTML=`<div style="font-size:13px;color:rgba(0,255,65,0.2);text-align:center;padding:20px;letter-spacing:2px;">EMPTY</div>`;return;}
+    el.innerHTML=cards[col].map((c,i)=>`
+      <div class="scan-card">
+        <div class="scan-card-ln">${String(i+1).padStart(3,'0')}</div>
+        <div class="scan-card-body">
+          <div class="scan-card-text">${esc(c.text)}</div>
+          <div class="scan-card-meta">${c.created||c.date}</div>
+        </div>
+        <div class="scan-card-actions">
+          ${col!=='todo'?`<button class="sc-act bwd" onclick="moveCard('${c.id}','${col}',-1)" title="Mover atrás">◀</button>`:''}
+          ${col!=='done'?`<button class="sc-act fwd" onclick="moveCard('${c.id}','${col}',1)" title="Mover adelante">▶</button>`:''}
+          <button class="sc-act del" onclick="delCard('${c.id}','${col}')" title="Eliminar">✕</button>
+        </div>
+      </div>`).join('');
+  });
+}
+function logActivity(){
+  const d=today();
+  activity[d]=(activity[d]||0)+1;
+  try{localStorage.setItem(KA,JSON.stringify(activity));}catch(e){}
+}
+function renderActGrid(){
+  const grid=document.getElementById('act-grid');
+  const days=28;const cells=[];
+  for(let i=days-1;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const key=d.toISOString().slice(0,10);
+    const v=activity[key]||0;
+    const lvl=v===0?0:v===1?1:v<=3?2:v<=5?3:4;
+    cells.push(`<div class="act-cell act-${lvl}" title="${key}: ${v} acciones"></div>`);
+  }
+  grid.innerHTML=cells.join('');
+}
+function exScan(){
+  const data=JSON.stringify({app:'CYBERDECK_Notepad',exported:ts(),scanboard:cards},null,2);
+  const b=new Blob([data],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='cyberdeck_scan_'+Date.now()+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('>> SCANBOARD EXPORTADO');
+}
+
+// ── POMODORO ─────────────────────────────────────────────────────
+function upcfg(){
+  if(ps.run)return;
+  pcfg.w=Math.max(1,parseInt(document.getElementById('cfg-w').value)||25);
+  pcfg.b=Math.max(1,parseInt(document.getElementById('cfg-b').value)||5);
+  pcfg.l=Math.max(1,parseInt(document.getElementById('cfg-l').value)||15);
+  ps.rem=pcfg.w*60;upd();
+  st('CONFIG — Trabajo:'+pcfg.w+'m / Descanso:'+pcfg.b+'m / Largo:'+pcfg.l+'m');
+}
+function psp(){
+  if(ps.run){
+    clearInterval(ps.iv);ps.run=false;
+    document.getElementById('psbtn').textContent='▶ CONTINUAR';
+    document.getElementById('psbtn').className='pbtn go';
+    st('POMODORO PAUSADO');
+  } else {
+    ps.run=true;
+    document.getElementById('psbtn').textContent='⏸ PAUSAR';
+    document.getElementById('psbtn').className='pbtn pa';
+    st('POMODORO CORRIENDO — '+ps.phase.toUpperCase());
+    ps.iv=setInterval(ptk,1000);
+  }
+}
+function ptk(){if(ps.rem<=0){pend();return;}ps.rem--;upd();}
+function pend(){
+  clearInterval(ps.iv);ps.run=false;beep();
+  if(ps.phase==='work'){
+    ps.ses++;ps.comp++;ps.foc=Math.round(ps.ses*pcfg.w);
+    logActivity();
+    const lng=ps.ses%4===0;
+    pomoLog.unshift({time:new Date().toTimeString().slice(0,8),type:'WORK',dur:pcfg.w});
+    if(pomoLog.length>30)pomoLog.pop();
+    ps.phase=lng?'longbreak':'break';ps.rem=(lng?pcfg.l:pcfg.b)*60;
+    toast('>> SESIÓN COMPLETA — '+(lng?'DESCANSO LARGO':'BREAK'));
+    document.getElementById('pphase').textContent=lng?'// descanso largo':'// descanso corto';
+  } else {
+    pomoLog.unshift({time:new Date().toTimeString().slice(0,8),type:'BREAK',dur:ps.phase==='longbreak'?pcfg.l:pcfg.b});
+    if(pomoLog.length>30)pomoLog.pop();
+    ps.phase='work';ps.rem=pcfg.w*60;
+    toast('>> BREAK TERMINADO — A TRABAJAR');
+    document.getElementById('pphase').textContent='// listo para trabajar';
+  }
+  saveP();upd();renderPomoStats();renderPomoLog();
+  document.getElementById('psbtn').textContent='▶ INICIAR';
+  document.getElementById('psbtn').className='pbtn go';
+}
+function prs(){clearInterval(ps.iv);ps.run=false;ps.phase='work';ps.rem=pcfg.w*60;document.getElementById('psbtn').textContent='▶ INICIAR';document.getElementById('psbtn').className='pbtn go';document.getElementById('pphase').textContent='// listo';upd();st('POMODORO RESETEADO');}
+function psk(){clearInterval(ps.iv);ps.run=false;ps.rem=0;pend();}
+function upd(){
+  const m=Math.floor(ps.rem/60),s=ps.rem%60;
+  const el=document.getElementById('pdisp');
+  el.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  const tot=(ps.phase==='work'?pcfg.w:ps.phase==='longbreak'?pcfg.l:pcfg.b)*60;
+  const pct=ps.rem/tot;
+  el.className='pomo-time'+(pct<0.1?' danger':pct<0.25?' warn':'');
+  const ring=document.getElementById('pring');
+  ring.style.strokeDashoffset=CIRC*(1-pct);
+  ring.style.stroke=pct<0.1?'#ff1744':pct<0.25?'#ffb300':ps.phase==='work'?'#ff1744':'#00e5ff';
+  if(!ps.run&&ps.rem===pcfg.w*60)document.getElementById('pphase').textContent='// listo';
+}
+function renderPomoStats(){
+  document.getElementById('pses').textContent=ps.ses;
+  document.getElementById('pfoc').textContent=ps.foc+' min';
+  document.getElementById('pcomp').textContent=ps.comp;
+}
+function renderPomoLog(){
+  const el=document.getElementById('plog-list');
+  if(!pomoLog.length){el.textContent='Sin sesiones aún.';return;}
+  el.innerHTML=pomoLog.map(l=>`<div class="plog-item"><span style="color:${l.type==='WORK'?'var(--red)':'var(--cyan)'}">${l.type}</span><span style="color:var(--green)">${l.dur} min</span><span style="color:rgba(0,255,65,0.35)">${l.time}</span></div>`).join('');
+}
+function clearLog(){
+  if(!pomoLog.length){toast('! HISTORIAL YA VACÍO');return;}
+  pomoLog=[];ps.ses=0;ps.foc=0;ps.comp=0;
+  saveP();renderPomoStats();renderPomoLog();toast('>> HISTORIAL BORRADO');
+}
+
+// ── BEEP — sonido más largo estilo computadora ────────────────────
+function beep(){
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    const seq=[
+      {f:440,t:0.18},{f:0,t:0.06},
+      {f:660,t:0.18},{f:0,t:0.06},
+      {f:440,t:0.18},{f:0,t:0.06},
+      {f:880,t:0.28},{f:0,t:0.08},
+      {f:660,t:0.18},{f:0,t:0.06},
+      {f:880,t:0.35}
+    ];
+    let t=ctx.currentTime;
+    seq.forEach(({f,t:d})=>{
+      if(!f){t+=d;return;}
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='square';o.frequency.setValueAtTime(f,t);
+      g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
+      o.connect(g);g.connect(ctx.destination);
+      o.start(t);o.stop(t+d);t+=d+0.02;
+    });
+  }catch(e){}
+}
+
+// ── PWA INSTALL ──────────────────────────────────────────────────
+let dip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;document.getElementById('install-banner').classList.add('vis');});
+document.getElementById('install-btn').addEventListener('click',async()=>{if(!dip)return;dip.prompt();const{outcome}=await dip.userChoice;if(outcome==='accepted'){document.getElementById('install-banner').classList.remove('vis');toast('>> APP INSTALADA');}dip=null;});
+window.addEventListener('appinstalled',()=>{document.getElementById('install-banner').classList.remove('vis');toast('>> CYBERDECK INSTALADO');});
+
+// ── INIT ─────────────────────────────────────────────────────────
+loadAll();upd();
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js')
+    .then(()=>console.log('[CYBERDECK] SW OK'))
+    .catch(e=>console.warn('[CYBERDECK] SW error:',e));
+}
+</script>
+</body>
+</html>
